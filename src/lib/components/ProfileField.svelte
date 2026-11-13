@@ -1,6 +1,7 @@
 <script>
   import { update } from "$lib/crud.js"
   import { clientSession } from "$lib/session.svelte.js"
+  import { PROFILE_FIELDS } from "$lib/profile.js"
 
   const {
     term,
@@ -59,7 +60,7 @@
     <input
       bind:value={value}
       type="text"
-      name="= sid:{term}"
+      name="= {PROFILE_FIELDS[term] ?? `sid:${term}`}"
       class="field-input"
       disabled={saving}>
     {#if error}

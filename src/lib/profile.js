@@ -243,5 +243,30 @@ export const fetchProfileCard = async ({ webid, f }) => {
   let compress = await jsonld.compact(profile, {
     "@vocab": STUCCO
   })
-  return compress
+  return withStandardTerms(compress)
+}
+
+// The name and introduction are FOAF and vCard, as brolly and StuccoID write
+// them. The editor writes these (prefixed for rdf-kv); the reader prefers
+// them over the stucco-vocabulary terms written before.
+export const PROFILE_FIELDS = {
+  displayName: 'foaf:name',
+  introduction: 'vcard:note'
+}
+
+const STANDARD = {
+  displayName: FOAF + 'name',
+  introduction: VCARD + 'note'
+}
+
+const literal = (term) => {
+  const first = Array.isArray(term) ? term[0] : term
+  return typeof first === 'object' && first !== null ? first['@value'] : first
+}
+
+const withStandardTerms = (profile) => {
+  for (const [own, standard] of Object.entries(STANDARD)) {
+    if (profile[standard] !== undefined) profile[own] = literal(profile[standard])
+  }
+  return profile
 }
