@@ -18,6 +18,12 @@ const hasPredicates = (expanded) => arrayify(expanded).some(node =>
   Object.keys(node).some(key => !key.startsWith('@'))
 )
 
+// brolly serves a profile as one named graph (the document) holding its
+// nodes, and splits the WebID's subject across two node objects. Lift the
+// nodes out of their graphs and flatten, which merges a subject's nodes.
+const flattenGraphs = (expanded) =>
+  jsonld.flatten(arrayify(expanded).flatMap(node => node['@graph'] ?? [node]))
+
 const expandTurtle = async (text, baseIRI) => {
   const quads = new Parser({ baseIRI }).parse(text)
   const writer = new Writer({ format: 'application/n-quads' })
@@ -30,7 +36,7 @@ const expandTurtle = async (text, baseIRI) => {
 
 const expandJson = async (data) => {
   try {
-    const expanded = await jsonld.expand(data)
+    const expanded = await flattenGraphs(await jsonld.expand(data))
     if (hasPredicates(expanded)) return expanded
   } catch {
     // fall through to the vocabulary fallback below
@@ -220,7 +226,7 @@ export const readProfileFresh = ({ webid, f = fetch }) => readProfileUncached(we
 export const fetchProfileCard = async ({ webid, f }) => {
   let res = await f(webid, {
     headers: {
-      accept: "application/json"
+      accept: "application/ld+json"
     }
   })
   let data = await res.json()
@@ -228,7 +234,7 @@ export const fetchProfileCard = async ({ webid, f }) => {
     '@context': {
       "@vocab": STUCCO
     },
-    '@graph': data
+    '@graph': arrayify(data).flatMap(node => node['@graph'] ?? [node])
   }, {
     '@id': webid,
     '@embed': true,
