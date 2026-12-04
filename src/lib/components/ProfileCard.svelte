@@ -16,9 +16,13 @@
     return `https://bsky.app/profile/${handle.replace('@', '')}`
   }
 
-  const webidHost = $derived.by(() => {
+  // readers may name the identity themselves (an atproto handle for a DID);
+  // otherwise show the WebID's host
+  const idLabel = $derived.by(() => {
+    if (profile.idLabel) return profile.idLabel
     try { return new URL(profile.webId).host } catch { return profile.webId }
   })
+  const idHref = $derived(profile.idHref || profile.webId)
 
   const links = profile.links.filter(l => l.linkType === 'Website' || l.linkType === 'Custom')
 
@@ -46,7 +50,7 @@
    <header>
       <h1>{prop('displayName')}</h1>
       <p class="webid">
-        <a href={profile.webId}>{webidHost}</a>
+        <a href={idHref}>{idLabel}</a>
       </p>
       {#if prop('introduction')}
         <p class="description">
