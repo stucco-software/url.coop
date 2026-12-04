@@ -64,7 +64,7 @@
       <a class="panel-link" href="{link.href}">
         <div class="panel">
           <figure class="icon">
-            <img src="{faviconURL(link.href)}">
+            <img src="{link.icon || faviconURL(link.href)}" alt="">
           </figure>
           <div class="label-zone">
             <span class="label">

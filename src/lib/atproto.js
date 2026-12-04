@@ -26,13 +26,42 @@ const hidesFromLoggedOut = (profile) =>
     label.val === '!no-unauthenticated' && label.src === profile.did && !label.neg
   )
 
+// only render web links; a record could carry any URI scheme (javascript:, at:...)
+const webUrl = (value) => {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null
+  } catch {
+    return null
+  }
+}
+
+const HIDDEN_LINK_LABELS = new Set(['!hide', '!takedown', '!warn'])
+const isHidden = (link) =>
+  (link.labels ?? []).some(label => HIDDEN_LINK_LABELS.has(label.val) && !label.neg)
+
 const normalize = (profile) => {
   const links = []
-  if (profile.website) {
-    let label = profile.website
-    try { label = new URL(profile.website).host } catch {}
-    links.push({ label, href: profile.website, handle: null, linkType: 'Website', mbox: null })
+
+  // the account's own profile links (app.bsky.actor.link records)
+  for (const link of profile.links ?? []) {
+    const url = webUrl(link.url)
+    if (!url || isHidden(link)) continue
+    links.push({
+      label: link.title || url.host,
+      href: url.href,
+      icon: webUrl(link.icon)?.protocol === 'https:' ? link.icon : null,
+      handle: null,
+      linkType: 'Website',
+      mbox: null
+    })
   }
+
+  const website = webUrl(profile.website)
+  if (website && !links.some(link => link.href === website.href)) {
+    links.push({ label: website.host, href: website.href, icon: null, handle: null, linkType: 'Website', mbox: null })
+  }
+
   links.push({
     label: profile.displayName || profile.handle,
     href: null,
